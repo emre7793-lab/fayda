@@ -1,18 +1,20 @@
 """Sanal telefonda gerçek kullanım: kur, aç, güncel listeyi al, kart ve kazanç, konumla radar, kapat-aç. Hata olursa durur."""
 import json, os, re, subprocess, time
+import xml.etree.ElementTree as ET
 P = "com.fayda.kart"; os.makedirs("ekran", exist_ok=True)
 def adb(*a, bin=False): return subprocess.run(["adb", *a], capture_output=True, check=False, **({} if bin else {"encoding": "utf8", "errors": "replace"})).stdout
 def sh(*a): return adb("shell", *a)
 def resim(ad): open(f"ekran/{ad}.png", "wb").write(adb("exec-out", "screencap", "-p", bin=True))
 def ekran():
     sh("uiautomator", "dump", "/sdcard/u.xml"); x = sh("cat", "/sdcard/u.xml"); c = []
-    for n in re.findall(r"<node [^>]*>", x):
-        t = re.search(r' text="([^"]*)"', n)[1] or re.search(r' content-desc="([^"]*)"', n)[1]
-        b = list(map(int, re.findall(r"\d+", re.search(r'bounds="([^"]*)"', n)[1])))
-        if t: c.append((t, (b[0]+b[2])//2, (b[1]+b[3])//2))
+    try: dugumler = ET.fromstring(x[x.index("<?xml"):x.rindex(">")+1]).iter("node")
+    except (ValueError, ET.ParseError): return c   # ekran o an okunamadı, yeniden denenir
+    for n in dugumler:
+        t = n.get("text") or n.get("content-desc") or ""; b = list(map(int, re.findall(r"\d+", n.get("bounds", ""))))
+        if t and len(b) == 4: c.append((t, (b[0]+b[2])//2, (b[1]+b[3])//2))
     return c
 def bekle(desen, sn=40):
-    son = time.time() + sn
+    son = time.time() + sn; e = []
     while time.time() < son:
         e = ekran()
         for t, x, y in e:
