@@ -40,6 +40,6 @@ sh("svc", "wifi", "disable"); sh("svc", "data", "disable"); sh("am", "force-stop
 dokun("^Kampanyalar$"); bekle("Son yenileme.*" + z[11:16]); resim("8-internetsiz")
 log = adb("logcat", "-d"); open("ekran/log.txt", "w").write(log)
 if not sh("pidof", P).strip(): raise SystemExit("Uygulama kapanmış")
-kotu = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or re.search(r"chromium.*(Uncaught|Refused to|Content Security)", l)]
+kotu = [l for l in log.splitlines() if re.search(r"AndroidRuntime: Process: com\.fayda\.kart|ANR in com\.fayda\.kart|Fatal signal.*fayda", l) or re.search(r"chromium.*(Uncaught|Refused to|Content Security)", l)]
 if kotu: raise SystemExit("\n".join(kotu[:10]))
 print("HEPSİ TAMAM")
